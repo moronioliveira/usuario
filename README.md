@@ -70,7 +70,11 @@ docker run -d --name pg-usuario -p 5432:5432 \
 git clone https://github.com/moronioliveira/usuario.git
 cd usuario
 
-# 3. ajuste usuário/senha do banco em src/main/resources/application.properties
+# 3. variáveis de ambiente (nada de segredo fica no código)
+export JWT_SECRET="uma-chave-com-no-minimo-32-caracteres-aqui"   # obrigatória
+export DB_PASSWORD=postgres                                       # obrigatória
+# opcionais: DB_URL (padrão jdbc:postgresql://localhost:5432/db_usuario), DB_USER (padrão postgres)
+
 ./gradlew bootRun        # sobe em http://localhost:8080
 ```
 
@@ -78,7 +82,7 @@ Testando o fluxo:
 
 ```bash
 curl -X POST localhost:8080/usuario -H "Content-Type: application/json" \
-  -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"123456"}'
+  -d '{"nome":"Ana","email":"ana@exemplo.com","senha":"123456","enderecos":[],"telefone":[]}'
 
 curl -X POST localhost:8080/usuario/login -H "Content-Type: application/json" \
   -d '{"email":"ana@exemplo.com","senha":"123456"}'
@@ -88,7 +92,8 @@ curl -X POST localhost:8080/usuario/login -H "Content-Type: application/json" \
 
 Projeto de estudo evoluído com foco em arquitetura de microsserviços. Pontos que eu mesmo mapeei para melhorar:
 
-- [ ] Tirar a chave JWT e as credenciais do banco do código para variáveis de ambiente (`JWT_SECRET`, `DB_URL`…) — hoje são valores de desenvolvimento.
+- [x] Chave JWT, senha e URL do banco lidas de variáveis de ambiente (`JWT_SECRET`, `DB_PASSWORD`, `DB_URL`, `DB_USER`); sem a chave o serviço nem sobe.
+- [ ] Cadastro sem `enderecos`/`telefone` ainda lança `NullPointerException`, e a resposta do cadastro devolve o hash da senha: ajustar o DTO de saída.
 - [ ] Testes automatizados (hoje o CI compila e roda `./gradlew test`, mas ainda não há testes de regra de negócio).
 - [ ] Validação de entrada com Bean Validation e handler global (`@ControllerAdvice`).
 - [ ] Autorização: garantir que cada usuário só altere os próprios endereços/telefones.
